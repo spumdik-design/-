@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>أستاذ غزوان محمد عبيد</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-light: #334155;
+      --primary: #38bdf8;
+      --accent: #818cf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 0; background-color: var(--bg); color: var(--text);
+      background-image: radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+                        radial-gradient(circle at 85% 80%, rgba(129, 140, 248, 0.08) 0%, transparent 40%);
+      min-height: 100vh; padding-bottom: 80px;
+    }
+    .header {
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      padding: 18px 16px; border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .teacher-title { font-size: 1.25rem; font-weight: 800; color: var(--primary); margin: 0; }
+    .subject-badge {
+      background: rgba(56, 189, 248, 0.15); color: var(--primary);
+      padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; border: 1px solid rgba(56,189,248,0.3);
+    }
+    .sci-icons { font-size: 0.75rem; color: var(--muted); margin-top: 6px; display: flex; gap: 10px; }
+    .year-bar-box {
+      margin-top: 10px; background: rgba(15, 23, 42, 0.7); padding: 8px 10px; border-radius: 10px;
+      font-size: 0.75rem; border: 1px solid rgba(255,255,255,0.06);
+    }
+    .progress-track { height: 6px; background: #334155; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); width: 0%; transition: 0.5s; }
+
+    .container { padding: 16px; max-width: 600px; margin: auto; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.07); box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    h2, h3 { margin-top: 0; color: var(--text); }
+    input, select, textarea {
+      width: 100%; padding: 12px; margin: 6px 0 12px; border-radius: 10px;
+      border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem;
+    }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 700;
+      font-size: 0.95rem; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #4f46e5); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #000; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; width: auto; }
+
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a;
+      display: flex; border-top: 1px solid #1e293b; z-index: 60;
+    }
+    .tab-btn {
+      flex: 1; padding: 12px 5px; background: none; color: var(--muted);
+      border-radius: 0; font-size: 0.8rem; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .tab-btn.active { color: var(--primary); border-top: 2px solid var(--primary); background: rgba(56,189,248,0.05); }
+
+    .student-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; background: #0f172a; border-radius: 12px; margin-bottom: 8px;
+      border: 1px solid #334155; cursor: pointer;
+    }
+    .grade-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .grade-box { background: #0f172a; padding: 8px; border-radius: 10px; border: 1px solid #334155; }
+    .grade-box span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .grade-box strong { font-size: 1.1rem; color: var(--primary); }
+
+    .chat-box {
+      max-height: 240px; overflow-y: auto; background: #0f172a; padding: 10px;
+      border-radius: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg { padding: 8px 12px; border-radius: 12px; max-width: 82%; font-size: 0.88rem; line-height: 1.4; }
+    .msg-teacher { background: #0284c7; color: #fff; align-self: flex-start; border-bottom-right-radius: 2px; }
+    .msg-student { background: #334155; color: #fff; align-self: flex-end; border-bottom-left-radius: 2px; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 100; overflow-y: auto; padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- الشريط العلوي العلمي -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1 class="teacher-title" id="ui-teacher-name">أستاذ غزوان محمد عبيد</h1>
+        <div class="sci-icons">⚛️ الفيزياء • 🧬 الأحياء • 🧪 الكيمياء • 📐 الرياضيات</div>
+      </div>
+      <span class="subject-badge" id="ui-subject-name">الفيزياء</span>
+    </div>
+    <div class="year-bar-box">
+      <div style="display:flex; justify-content:space-between;">
+        <span>العام الدراسي: 2026/10/20 - 2027/04/20</span>
+        <span id="year-percent">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="year-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- شاشة تسجيل الدخول -->
+  <div class="container" id="login-screen">
+    <div class="card" style="margin-top: 20px;">
+      <h2 style="text-align:center;">بوابة الدخول الذكية</h2>
+      <p style="text-align:center; color:var(--muted); font-size:0.85rem;">اختر صفة الدخول للمتابعة</p>
+      
+      <div style="display:flex; gap:8px; margin-bottom:15px;">
+        <button id="role-student-btn" class="btn-primary" onclick="switchLoginRole('student')">دخول طالب 🎓</button>
+        <button id="role-teacher-btn" class="btn-outline" onclick="switchLoginRole('teacher')">دخول الأستاذ 👨‍🏫</button>
+      </div>
+
+      <div id="student-login-form">
+        <label>أدخل الرمز الخاص بك (الذي زودك به الأستاذ):</label>
+        <input type="text" id="student-code-input" placeholder="مثال: ST101" />
+        <button class="btn-success" onclick="loginStudent()">دخول الطالب</button>
+      </div>
+
+      <div id="teacher-login-form" class="hidden">
+        <label>الرمز السري للأستاذ:</label>
+        <input type="password" id="teacher-pin-input" placeholder="أدخل الرمز السري" />
+        <button class="btn-primary" onclick="loginTeacher()">فتح لوحة تحكم الأستاذ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= لوحة تحكم الأستاذ ================= -->
+  <div class="container hidden" id="teacher-app">
+    
+    <!-- تبويب الطلاب -->
+    <div id="t-tab-students">
+      <div class="card">
+        <h3>➕ إضافة طالب جديد</h3>
+        <input type="text" id="new-st-name" placeholder="اسم الطالب الثلاثي" />
+        <input type="text" id="new-st-code" placeholder="رمز دخول الطالب (مثال: 101)" />
+        <button class="btn-success" onclick="addStudent()">حفظ الطالب في القائمة</button>
+      </div>
+      <div class="card">
+        <h3>📋 قائمة الطلاب (<span id="students-count">0</span>)</h3>
+        <p style="font-size:0.8rem; color:var(--muted);">اضغط على اسم الطالب لفتح درجاته، ملاحظاته، ومراسلته الخاصة</p>
+        <div id="students-list"></div>
+      </div>
+    </div>
+
+    <!-- تبويب الواجبات والتفاعلات -->
+    <div id="t-tab-assignments" class="hidden">
+      <div class="card">
+        <h3>📝 إرسال واجب أو تبليغ جديد</h3>
+        <input type="text" id="ass-title" placeholder="عنوان الواجب (مثال: حل مسائل الفصل الأول)" />
+        <textarea id="ass-details" rows="3" placeholder="تفاصيل الواجب أو الملاحظة..."></textarea>
+        <input type="text" id="ass-due" placeholder="تاريخ التسليم (مثال: 2026/11/05)" />
+        <button class="btn-primary" onclick="addAssignment()">نشر الواجب للطلاب 🚀</button>
+      </div>
+      <div id="teacher-assignments-list"></div>
+    </div>
+
+    <!-- تبويب الإعدادات وصلاحيات الأستاذ -->
+    <div id="t-tab-settings" class="hidden">
+      <div class="card">
+        <h3>⚙️ إعدادات التطبيق والصلاحيات</h3>
+        <label>اسم الأستاذ الظاهر في التطبيق:</label>
+        <input type="text" id="set-teacher-name" />
+        <label>المادة الدراسية:</label>
+        <select id="set-subject">
+          <option value="الفيزياء">الفيزياء ⚛️</option>
+          <option value="الرياضيات">الرياضيات 📐</option>
+          <option value="الكيمياء">الكيمياء 🧪</option>
+          <option value="الأحياء">الأحياء 🧬</option>
+        </select>
+        <label>تغيير الرمز السري للأستاذ:</label>
+        <input type="text" id="set-admin-pin" />
+        <button class="btn-primary" onclick="saveSettings()">حفظ التعديلات</button>
+        <hr style="border-color:#334155; margin:16px 0;" />
+        <button class="btn-danger" onclick="logout()">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <!-- شريط التنقل السفلي للأستاذ -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTeacherTab('students', this)">👨‍🎓<span>الطلاب</span></button>
+      <button class="tab-btn" onclick="showTeacherTab('assignments', this)">📚<span>الواجبات</span></button>
+      <button class="tab-btn" onclick="showTeacherTab('settings', this)">⚙️<span>الإعدادات</span></button>
+    </div>
+  </div>
+
+  <!-- نافذة ملف الطالب التفصيلية (للأستاذ) -->
+  <div class="modal" id="student-modal">
+    <div class="card" style="max-width:580px; margin:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="modal-st-name" style="color:var(--primary); margin:0;">اسم الطالب</h3>
+        <button class="btn-danger btn-sm" onclick="closeStudentModal()">إغلاق ✖</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted);">كود الطالب: <strong id="modal-st-code"></strong></p>
+
+      <h4>📊 الدرجات والسعي السنوي (من 100)</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div><label style="font-size:0.8rem;">شهر أول</label><input type="number" id="edit-m1" oninput="calcModalAvg()" /></div>
+        <div><label style="font-size:0.8rem;">شهر ثاني</label><input type="number" id="edit-m2" oninput="calcModalAvg()" /></div>
+        <div><label style="font-size:0.8rem;">نصف السنة</label><input type="number" id="edit-mid" oninput="calcModalAvg()" /></div>
+        <div><label style="font-size:0.8rem;">شهر ثالث</label><input type="number" id="edit-m3" oninput="calcModalAvg()" /></div>
+        <div><label style="font-size:0.8rem;">شهر رابع</label><input type="number" id="edit-m4" oninput="calcModalAvg()" /></div>
+        <div style="background:#0f172a; padding:10px; border-radius:10px; text-align:center; border:1px solid var(--primary);">
+          <span style="font-size:0.75rem; color:var(--muted);">السعي السنوي</span><br/>
+          <strong id="modal-avg" style="font-size:1.3rem; color:var(--success);">0</strong>
+        </div>
+      </div>
+
+      <h4>📝 التقييم والغيابات والسلوك</h4>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="font-size:0.8rem;">التقييم العام</label>
+          <select id="edit-rating">
+            <option value="ممتاز ⭐">ممتاز ⭐</option>
+            <option value="جيد جداً 👍">جيد جداً 👍</option>
+            <option value="جيد">جيد</option>
+            <option value="متوسط">متوسط</option>
+            <option value="يحتاج متابعة ⚠️">يحتاج متابعة ⚠️</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem;">عدد الغيابات</label>
+          <input type="number" id="edit-absences" />
+        </div>
+      </div>
+      <label style="font-size:0.8rem;">ملاحظات السلوك داخل الصف:</label>
+      <input type="text" id="edit-behavior" placeholder="مثال: ملتزم ومشارك بفعالية" />
+      <label style="font-size:0.8rem;">ملاحظات عامة للطالب وولي الأمر:</label>
+      <textarea id="edit-notes" rows="2"></textarea>
+      <button class="btn-success" onclick="saveStudentDetails()">💾 حفظ درجات وملاحظات الطالب</button>
+
+      <hr style="border-color:#334155; margin:16px 0;" />
+      <h4>💬 مراسلة خاصة مع الطالب (سرية)</h4>
+      <div class="chat-box" id="teacher-chat-box"></div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="teacher-msg-input" placeholder="اكتب رسالة خاصة للطالب..." style="margin:0;" />
+        <button class="btn-primary btn-sm" onclick="sendPrivateMessage('teacher')">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= واجهة الطالب ================= -->
+  <div class="container hidden" id="student-app">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span style="font-size:0.8rem; color:var(--muted);">أهلاً بك يا بطل</span>
+          <h2 id="st-view-name" style="margin:2px 0; color:var(--primary);"></h2>
+        </div>
+        <span class="badge" style="background:rgba(16,185,129,0.2); color:var(--success);" id="st-view-rating"></span>
+      </div>
+    </div>
+
+    <!-- تبويب درجات الطالب -->
+    <div id="s-tab-grades">
+      <div class="card">
+        <h3>📊 سجل درجاتك والسعي السنوي</h3>
+        <div class="grade-grid">
+          <div class="grade-box"><span>شهر أول</span><strong id="v-m1">0</strong></div>
+          <div class="grade-box"><span>شهر ثاني</span><strong id="v-m2">0</strong></div>
+          <div class="grade-box"><span>نصف السنة</span><strong id="v-mid">0</strong></div>
+          <div class="grade-box"><span>شهر ثالث</span><strong id="v-m3">0</strong></div>
+          <div class="grade-box"><span>شهر رابع</span><strong id="v-m4">0</strong></div>
+          <div class="grade-box" style="border-color:var(--success);"><span>السعي السنوي</span><strong id="v-avg" style="color:var(--success);">0</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📌 الملاحظات والغيابات</h3>
+        <p><strong>عدد الغيابات:</strong> <span id="v-absences" style="color:var(--warning);">0</span> يوم</p>
+        <p><strong>السلوك:</strong> <span id="v-behavior"></span></p>
+        <p><strong>ملاحظات الأستاذ:</strong> <span id="v-notes"></span></p>
+      </div>
+    </div>
+
+    <!-- تبويب واجبات الطالب -->
+    <div id="s-tab-assignments" class="hidden">
+      <h3>📚 الواجبات والتبليغات</h3>
+      <div id="student-assignments-list"></div>
+    </div>
+
+    <!-- تبويب المراسلة الخاصة مع الأستاذ -->
+    <div id="s-tab-chat" class="hidden">
+      <div class="card">
+        <h3>💬 مراسلة خاصة مع الأستاذ</h3>
+        <p style="font-size:0.78rem; color:var(--muted);">هذه المحادثة خاصة بينك وبين الأستاذ فقط ولا يراها أي طالب آخر.</p>
+        <div class="chat-box" id="student-chat-box"></div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="student-msg-input" placeholder="اكتب سؤالك أو استفسارك للأستاذ..." style="margin:0;" />
+          <button class="btn-primary btn-sm" onclick="sendPrivateMessage('student')">إرسال</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showStudentTab('grades', this)">📊<span>درجاتي</span></button>
+      <button class="tab-btn" onclick="showStudentTab('assignments', this)">📚<span>الواجبات</span></button>
+      <button class="tab-btn" onclick="showStudentTab('chat', this)">💬<span>مراسلة الأستاذ</span></button>
+      <button class="tab-btn" onclick="logout()">🚪<span>خروج</span></button>
+    </div>
+  </div>
+
+<script>
+  // ================= إعدادات الربط مع Supabase =================
+  const SUPABASE_URL = 'https://dlirlyrmxsrfsxduepmr.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_CHHP3R2Lrb9XpXN4Wl0jFA_RwCmsaH7';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let appSettings = { teacher_name: 'أستاذ غزوان محمد عبيد', subject_name: 'الفيزياء', admin_pin: '123456' };
+  let currentStudent = null;
+  let selectedStudentForModal = null;
+
+  // حساب نسبة التقدم في العام الدراسي (2026/10/20 إلى 2027/04/20)
+  function updateAcademicYearProgress() {
+    const start = new Date('2026-10-20').getTime();
+    const end = new Date('2027-04-20').getTime();
+    const now = Date.now();
+    let pct = 0;
+    if (now > start) pct = Math.min(100, Math.round(((now - start) / (end - start)) * 100));
+    document.getElementById('year-percent').innerText = pct + '% من العام';
+    document.getElementById('year-fill').style.width = pct + '%';
+  }
+
+  async function initApp() {
+    updateAcademicYearProgress();
+    const { data } = await db.from('settings').select('*').eq('id', 1).single();
+    if (data) {
+      appSettings = data;
+      document.getElementById('ui-teacher-name').innerText = data.teacher_name;
+      document.getElementById('ui-subject-name').innerText = data.subject_name;
+      document.title = data.teacher_name;
+    }
+  }
+  initApp();
+
+  function switchLoginRole(role) {
+    document.getElementById('student-login-form').classList.toggle('hidden', role !== 'student');
+    document.getElementById('teacher-login-form').classList.toggle('hidden', role !== 'teacher');
+    document.getElementById('role-student-btn').className = role === 'student' ? 'btn-primary' : 'btn-outline';
+    document.getElementById('role-teacher-btn').className = role === 'teacher' ? 'btn-primary' : 'btn-outline';
+  }
+
+  async function loginTeacher() {
+    const pin = document.getElementById('teacher-pin-input').value.trim();
+    if (pin === appSettings.admin_pin) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('teacher-app').classList.remove('hidden');
+      document.getElementById('set-teacher-name').value = appSettings.teacher_name;
+      document.getElementById('set-subject').value = appSettings.subject_name;
+      document.getElementById('set-admin-pin').value = appSettings.admin_pin;
+      loadStudents();
+      loadTeacherAssignments();
+    } else {
+      alert('الرمز السري غير صحيح!');
+    }
+  }
+
+  async function loginStudent() {
+    const code = document.getElementById('student-code-input').value.trim();
+    if (!code) return alert('يرجى إدخال رمز الطالب');
+    const { data, error } = await db.from('students').select('*').eq('student_code', code).single();
+    if (error || !data) return alert('الرمز غير موجود! تأكد من الرمز من الأستاذ.');
+    currentStudent = data;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('student-app').classList.remove('hidden');
+    renderStudentDashboard();
+    loadStudentAssignments();
+    loadChat(currentStudent.id, 'student-chat-box');
+  }
+
+  function logout() { location.reload(); }
+
+  function calcSaee(s) {
+    const vals = [Number(s.m1)||0, Number(s.m2)||0, Number(s.mid_year)||0, Number(s.m3)||0, Number(s.m4)||0];
+    const entered = vals.filter(v => v > 0);
+    if (entered.length === 0) return 0;
+    return Math.round(entered.reduce((a, b) => a + b, 0) / entered.length);
+  }
+
+  // ---- وظائف الأستاذ ----
+  function showTeacherTab(tab, btn) {
+    ['students', 'assignments', 'settings'].forEach(t => document.getElementById('t-tab-' + t).classList.add('hidden'));
+    document.getElementById('t-tab-' + tab).classList.remove('hidden');
+    document.querySelectorAll('#teacher-app .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'assignments') loadTeacherAssignments();
+  }
+
+  async function addStudent() {
+    const name = document.getElementById('new-st-name').value.trim();
+    const code = document.getElementById('new-st-code').value.trim();
+    if (!name || !code) return alert('أدخل اسم الطالب ورمزه');
+    const { error } = await db.from('students').insert([{ full_name: name, student_code: code }]);
+    if (error) return alert('هذا الرمز مستخدم لطالب آخر، اختر رمزاً مختلفاً.');
+    document.getElementById('new-st-name').value = '';
+    document.getElementById('new-st-code').value = '';
+    loadStudents();
+  }
+
+  async function loadStudents() {
+    const { data } = await db.from('students').select('*').order('created_at', { ascending: false });
+    const list = document.getElementById('students-list');
+    document.getElementById('students-count').innerText = data ? data.length : 0;
+    list.innerHTML = '';
+    (data || []).forEach(st => {
+      const avg = calcSaee(st);
+      const div = document.createElement('div');
+      div.className = 'student-row';
+      div.innerHTML = `
+        <div>
+          <strong>${st.full_name}</strong><br/>
+          <small style="color:var(--muted);">كود: ${st.student_code} | غيابات: ${st.absences}</small>
+        </div>
+        <div style="text-align:left;">
+          <span class="badge" style="background:rgba(56,189,248,0.2); color:var(--primary);">السعي: ${avg}</span><br/>
+          <small style="color:var(--success);">${st.rating}</small>
+        </div>`;
+      div.onclick = () => openStudentModal(st);
+      list.appendChild(div);
+    });
+  }
+
+  function openStudentModal(st) {
+    selectedStudentForModal = st;
+    document.getElementById('modal-st-name').innerText = st.full_name;
+    document.getElementById('modal-st-code').innerText = st.student_code;
+    document.getElementById('edit-m1').value = st.m1;
+    document.getElementById('edit-m2').value = st.m2;
+    document.getElementById('edit-mid').value = st.mid_year;
+    document.getElementById('edit-m3').value = st.m3;
+    document.getElementById('edit-m4').value = st.m4;
+    document.getElementById('edit-rating').value = st.rating;
+    document.getElementById('edit-absences').value = st.absences;
+    document.getElementById('edit-behavior').value = st.behavior_notes || '';
+    document.getElementById('edit-notes').value = st.general_notes || '';
+    calcModalAvg();
+    document.getElementById('student-modal').style.display = 'block';
+    loadChat(st.id, 'teacher-chat-box');
+  }
+
+  function closeStudentModal() { document.getElementById('student-modal').style.display = 'none'; }
+
+  function calcModalAvg() {
+    const temp = {
+      m1: document.getElementById('edit-m1').value,
+      m2: document.getElementById('edit-m2').value,
+      mid_year: document.getElementById('edit-mid').value,
+      m3: document.getElementById('edit-m3').value,
+      m4: document.getElementById('edit-m4').value
+    };
+    document.getElementById('modal-avg').innerText = calcSaee(temp);
+  }
+
+  async function saveStudentDetails() {
+    const updates = {
+      m1: Number(document.getElementById('edit-m1').value) || 0,
+      m2: Number(document.getElementById('edit-m2').value) || 0,
+      mid_year: Number(document.getElementById('edit-mid').value) || 0,
+      m3: Number(document.getElementById('edit-m3').value) || 0,
+      m4: Number(document.getElementById('edit-m4').value) || 0,
+      rating: document.getElementById('edit-rating').value,
+      absences: Number(document.getElementById('edit-absences').value) || 0,
+      behavior_notes: document.getElementById('edit-behavior').value,
+      general_notes: document.getElementById('edit-notes').value
+    };
+    await db.from('students').update(updates).eq('id', selectedStudentForModal.id);
+    alert('تم حفظ البيانات بنجاح ✅');
+    loadStudents();
+  }
+
+  async function addAssignment() {
+    const title = document.getElementById('ass-title').value.trim();
+    const details = document.getElementById('ass-details').value.trim();
+    const due = document.getElementById('ass-due').value.trim();
+    if (!title || !details) return alert('اكتب عنوان الواجب وتفاصيله');
+    await db.from('assignments').insert([{ title, details, due_date: due }]);
+    document.getElementById('ass-title').value = '';
+    document.getElementById('ass-details').value = '';
+    document.getElementById('ass-due').value = '';
+    alert('تم إرسال الواجب للطلاب بنجاح 🚀');
+    loadTeacherAssignments();
+  }
+
+  async function loadTeacherAssignments() {
+    const { data: asses } = await db.from('assignments').select('*').order('created_at', { ascending: false });
+    const { data: feeds } = await db.from('assignment_feedback').select('*').order('created_at', { ascending: false });
+    const container = document.getElementById('teacher-assignments-list');
+    container.innerHTML = '';
+    (asses || []).forEach(a => {
+      const aFeeds = (feeds || []).filter(f => f.assignment_id === a.id);
+      let feedsHtml = aFeeds.map(f => `
+        <div style="background:#0f172a; padding:8px; border-radius:8px; margin-top:6px; font-size:0.82rem; border-right:3px solid ${f.reaction_type.includes('اعتراض') ? 'var(--danger)' : 'var(--success)'};">
+          <strong>${f.student_name}</strong> (${f.reaction_type}): ${f.comment || 'بدون تعليق'}
+        </div>`).join('');
+      container.innerHTML += `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;">
+            <strong style="color:var(--primary);">${a.title}</strong>
+            <small style="color:var(--warning);">${a.due_date || ''}</small>
+          </div>
+          <p style="font-size:0.9rem;">${a.details}</p>
+          <div style="font-size:0.8rem; color:var(--muted);">تفاعلات واعتراضات الطلاب (${aFeeds.length}):</div>
+          ${feedsHtml || '<small style="color:var(--muted);">لا توجد تفاعلات بعد</small>'}
+        </div>`;
+    });
+  }
+
+  async function saveSettings() {
+    const teacher_name = document.getElementById('set-teacher-name').value.trim();
+    const subject_name = document.getElementById('set-subject').value;
+    const admin_pin = document.getElementById('set-admin-pin').value.trim();
+    if (!teacher_name || !admin_pin) return alert('لا تترك الحقول فارغة');
+    await db.from('settings').update({ teacher_name, subject_name, admin_pin }).eq('id', 1);
+    alert('تم حفظ الإعدادات بنجاح!');
+    initApp();
+  }
+
+  // ---- وظائف الطالب ----
+  function showStudentTab(tab, btn) {
+    ['grades', 'assignments', 'chat'].forEach(t => document.getElementById('s-tab-' + t).classList.add('hidden'));
+    document.getElementById('s-tab-' + tab).classList.remove('hidden');
+    document.querySelectorAll('#student-app .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'chat') loadChat(currentStudent.id, 'student-chat-box');
+  }
+
+  function renderStudentDashboard() {
+    const s = currentStudent;
+    document.getElementById('st-view-name').innerText = s.full_name;
+    document.getElementById('st-view-rating').innerText = s.rating;
+    document.getElementById('v-m1').innerText = s.m1;
+    document.getElementById('v-m2').innerText = s.m2;
+    document.getElementById('v-mid').innerText = s.mid_year;
+    document.getElementById('v-m3').innerText = s.m3;
+    document.getElementById('v-m4').innerText = s.m4;
+    document.getElementById('v-avg').innerText = calcSaee(s);
+    document.getElementById('v-absences').innerText = s.absences;
+    document.getElementById('v-behavior').innerText = s.behavior_notes || 'لا توجد ملاحظات';
+    document.getElementById('v-notes').innerText = s.general_notes || 'لا توجد ملاحظات';
+  }
+
+  async function loadStudentAssignments() {
+    const { data } = await db.from('assignments').select('*').order('created_at', { ascending: false });
+    const container = document.getElementById('student-assignments-list');
+    container.innerHTML = '';
+    (data || []).forEach(a => {
+      container.innerHTML += `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;">
+            <strong style="color:var(--primary);">${a.title}</strong>
+            <small style="color:var(--warning);">${a.due_date || ''}</small>
+          </div>
+          <p style="font-size:0.9rem;">${a.details}</p>
+          <input type="text" id="comm-${a.id}" placeholder="اكتب تعليقاً أو سبب الاعتراض (اختياري)..." style="padding:8px; font-size:0.85rem;" />
+          <div style="display:flex; gap:6px;">
+            <button class="btn-success btn-sm" onclick="sendReaction('${a.id}', 'تم الحل 👍')">تم الحل 👍</button>
+            <button class="btn-primary btn-sm" onclick="sendReaction('${a.id}', 'واضح ومفهوم ⭐')">مفهوم ⭐</button>
+            <button class="btn-danger btn-sm" onclick="sendReaction('${a.id}', 'اعتراض / استفسار ⚠️')">اعتراض ⚠️</button>
+          </div>
+        </div>`;
+    });
+  }
+
+  async function sendReaction(assId, type) {
+    const comment = document.getElementById('comm-' + assId).value.trim();
+    await db.from('assignment_feedback').insert([{
+      assignment_id: assId,
+      student_id: currentStudent.id,
+      student_name: currentStudent.full_name,
+      reaction_type: type,
+      comment
+    }]);
+    document.getElementById('comm-' + assId).value = '';
+    alert('تم إرسال تفاعلك للأستاذ ✅');
+  }
+
+  // ---- المراسلة الخاصة المغلقة ----
+  async function loadChat(studentId, boxId) {
+    const { data } = await db.from('private_messages').select('*').eq('student_id', studentId).order('created_at', { ascending: true });
+    const box = document.getElementById(boxId);
+    box.innerHTML = '';
+    (data || []).forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (m.sender === 'teacher' ? 'msg-teacher' : 'msg-student');
+      div.innerText = (m.sender === 'teacher' ? 'الأستاذ: ' : 'الطالب: ') + m.message_text;
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendPrivateMessage(sender) {
+    const stId = sender === 'teacher' ? selectedStudentForModal.id : currentStudent.id;
+    const inputId = sender === 'teacher' ? 'teacher-msg-input' : 'student-msg-input';
+    const boxId = sender === 'teacher' ? 'teacher-chat-box' : 'student-chat-box';
+    const text = document.getElementById(inputId).value.trim();
+    if (!text) return;
+    await db.from('private_messages').insert([{ student_id: stId, sender, message_text: text }]);
+    document.getElementById(inputId).value = '';
+    loadChat(stId, boxId);
+  }
+</script>
+</body>
+</html>
